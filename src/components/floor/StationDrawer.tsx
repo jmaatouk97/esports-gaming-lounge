@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Button, useToast } from "open-glass-ui";
+import { Button, useToast } from "../../ui";
 import {
   AppWindow,
   ArrowRight,

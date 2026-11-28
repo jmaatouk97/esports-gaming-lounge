@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button as HeroButton, Card, Chip, ProgressBar, Tabs } from "@heroui/react";
-import { Button, Switch, useToast } from "open-glass-ui";
+import { Button, Switch, useToast } from "../ui";
 import {
   Activity,
   ArrowDownToLine,

@@ -6,7 +6,7 @@ import {
   SegmentedControl,
   Stat,
   useToast,
-} from "open-glass-ui";
+} from "../ui";
 import {
   ArrowUpRight,
   CircleDollarSign,

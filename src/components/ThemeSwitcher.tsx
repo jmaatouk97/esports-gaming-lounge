@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Popover } from "open-glass-ui";
+import { Button, Popover } from "../ui";
 import { Check, Palette } from "lucide-react";
 import { PRESETS, useThemePreset } from "../theme";
 

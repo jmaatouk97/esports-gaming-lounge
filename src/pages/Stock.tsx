@@ -8,7 +8,7 @@ import {
   Select,
   TextField,
   useToast,
-} from "open-glass-ui";
+} from "../ui";
 import { Boxes, Plus, RefreshCw, Search, Truck } from "lucide-react";
 import { PageHeader, SectionHead, StatusPill, usd } from "../components/Bits";
 import { useApp } from "../store";

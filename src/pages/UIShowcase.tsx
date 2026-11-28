@@ -38,7 +38,7 @@ import {
   Toolbar,
   Tooltip,
   useToast,
-} from "open-glass-ui";
+} from "../ui";
 import {
   ArrowUpRight,
   Bell,
@@ -214,7 +214,7 @@ export default function UIShowcase() {
         </div>
       </Lab>
 
-      <Lab title="Spacing, radius & elevation" hint="4px base scale · soft glass surfaces">
+      <Lab title="Spacing, radius & elevation" hint="4px base scale · HeroUI surfaces">
         <div className="flex items-end gap-2">
           {[2, 4, 8, 12, 16, 24, 32].map((value) => (
             <div key={value} className="flex flex-col items-center gap-1">

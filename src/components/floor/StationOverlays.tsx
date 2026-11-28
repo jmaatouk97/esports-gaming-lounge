@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, useToast } from "open-glass-ui";
+import { Button, useToast } from "../../ui";
 import {
   AppWindow,
   Ban,

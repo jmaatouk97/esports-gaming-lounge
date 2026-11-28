@@ -6,7 +6,7 @@ import {
   Tabs,
   TextField,
   useToast,
-} from "open-glass-ui";
+} from "../ui";
 import {
   CalendarDays,
   CheckCircle2,

@@ -1,4 +1,4 @@
-import { GlassSystemProvider } from "open-glass-ui";
+import { GlassSystemProvider } from "./ui";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Shell from "./components/Shell";
 import Overview from "./pages/Overview";
@@ -19,29 +19,7 @@ export default function App() {
   const [accent, secondary, tertiary] = preset.colors;
 
   return (
-    <GlassSystemProvider
-      design="liquid"
-      renderer="auto"
-      theme={{
-        appearance: mode,
-        defaultAppearance: mode,
-        theme: {
-          accent,
-          secondary,
-          tertiary,
-          contrast: "high",
-          radius: "soft",
-          glass: {
-            blur: 0.55 + (optics.blur / 100) * 0.9,
-            opacity: 0.4 + (optics.strength / 100) * 0.9,
-            rim: 0.5 + (optics.bezel / 100) * 0.9,
-            highlight: 0.4 + (optics.specular / 100) * 1.1,
-            saturation: 1 + (optics.frost / 100) * 0.5,
-            brightness: mode === "light" ? 1.04 : 0.95,
-          },
-        },
-      }}
-    >
+    <GlassSystemProvider>
       <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "")}>
         <Routes>
           <Route element={<Shell />}>

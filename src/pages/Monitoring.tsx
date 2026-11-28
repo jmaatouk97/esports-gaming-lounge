@@ -5,7 +5,7 @@ import {
   SegmentedControl,
   Tabs,
   useToast,
-} from "open-glass-ui";
+} from "../ui";
 import {
   Activity,
   Cpu,

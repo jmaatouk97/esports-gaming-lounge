@@ -8,7 +8,7 @@ import {
   Popover,
   Tooltip,
   useToast,
-} from "open-glass-ui";
+} from "../ui";
 import {
   Activity,
   Bell,

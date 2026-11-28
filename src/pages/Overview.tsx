@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Button, Stat, Tooltip as GlassTooltip } from "open-glass-ui";
+import { Button, Stat, Tooltip as GlassTooltip } from "../ui";
 import {
   Activity,
   ArrowUpRight,

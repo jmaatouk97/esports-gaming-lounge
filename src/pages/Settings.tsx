@@ -8,7 +8,7 @@ import {
   Switch,
   TextField,
   useToast,
-} from "open-glass-ui";
+} from "../ui";
 import {
   Check,
   Cpu,
@@ -199,7 +199,7 @@ export default function Settings() {
             <div className="mt-4">
               <Switch
                 label="Animated ambient mesh"
-                description="Slow drifting light behind glass surfaces."
+                description="Slow drifting light behind the interface surfaces."
                 checked={ambient}
                 onCheckedChange={(checked) => {
                   setAmbient(checked);
@@ -210,7 +210,7 @@ export default function Settings() {
             <div className="mt-4 rounded-xl border border-[rgb(var(--ink-rgb)/0.08)] bg-[rgb(var(--ink-rgb)/0.03)] p-3">
               <div className="flex items-center gap-2 text-[11px] text-[rgb(var(--ink-rgb)/0.55)]">
                 <Sparkles size={13} />
-                Dark liquid glass · frosted surfaces
+                Dark HeroUI surfaces · frosted depth
               </div>
               <p className="mt-1.5 text-[10px] leading-relaxed text-[rgb(var(--ink-rgb)/0.30)]">
                 Neutral #0B0D12–#141821 base. Spectral accents are reserved for status and data.
@@ -221,8 +221,8 @@ export default function Settings() {
           <Card eyebrow="Reference" title="Design stack" className="!p-5">
             <div className="space-y-2 text-[11px]">
               {[
-                ["UI system", "open-glass-ui 0.5.1"],
-                ["Renderer", "CSS · auto"],
+                ["UI system", "HeroUI 3.2"],
+                ["Renderer", "Tailwind CSS 4 · auto"],
                 ["Charts", "Recharts 3"],
                 ["State", "Zustand 5"],
                 ["Icons", "Lucide 1.72"],

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button as HeroButton, Chip, ProgressBar, Tabs } from "@heroui/react";
-import { Button, useToast } from "open-glass-ui";
+import { Button, useToast } from "../ui";
 import { Check, Copy, ExternalLink, Palette } from "lucide-react";
 import { useThemePreset } from "../theme";
 

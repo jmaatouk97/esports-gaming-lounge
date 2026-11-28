@@ -6,7 +6,7 @@ import {
   SegmentedControl,
   Select,
   useToast,
-} from "open-glass-ui";
+} from "../ui";
 import {
   Coffee,
   Cookie,

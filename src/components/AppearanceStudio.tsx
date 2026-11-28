@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { Button, IconButton, Switch } from "open-glass-ui";
+import { Button, IconButton, Switch } from "../ui";
 import {
   Check,
   Moon,

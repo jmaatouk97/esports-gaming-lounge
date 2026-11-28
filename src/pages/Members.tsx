@@ -9,7 +9,7 @@ import {
   Select,
   TextField,
   useToast,
-} from "open-glass-ui";
+} from "../ui";
 import { BadgeCheck, Crown, Plus, UserRound, Wallet } from "lucide-react";
 import { PageHeader, SectionHead, StatusPill, usd } from "../components/Bits";
 import { useApp } from "../store";

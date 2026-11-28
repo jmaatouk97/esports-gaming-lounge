@@ -7,7 +7,7 @@ import {
   SegmentedControl,
   Stepper,
   useToast,
-} from "open-glass-ui";
+} from "../ui";
 import {
   ArrowDownToLine,
   BadgeDollarSign,

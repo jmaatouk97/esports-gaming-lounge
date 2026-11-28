@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
-import { useToast } from "open-glass-ui";
+import { useToast } from "../../ui";
 import {
   Armchair,
   Check,

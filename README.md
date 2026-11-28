@@ -1,6 +1,6 @@
 # Nexus — Esports & LAN Lounge OS
 
-A premium operating system for a gaming cafe, esports arena and LAN center. Built with React 19, Vite, TypeScript, Tailwind CSS v4, Zustand, [open-glass-ui](https://www.npmjs.com/package/open-glass-ui) liquid-glass primitives and [HeroUI v3](https://heroui.com/) for the Games & Updates module and the HeroUI color reference.
+A premium operating system for a gaming cafe, esports arena and LAN center. Built with React 19, Vite, TypeScript, Tailwind CSS v4, Zustand and [HeroUI v3](https://heroui.com/) for **every** primitive — buttons, fields, tabs, overlays, badges, menus and toasts. The frosted aesthetic is pure CSS; there is no separate glass component library.
 
 **Live:** https://jmaatouk97.github.io/esports-gaming-lounge/
 
@@ -28,6 +28,10 @@ npm run preview
 | `/reports` | Shift Reports — guided close, variance reconciliation, Z-report, handover |
 | `/ui-showcase` | UI Showcase — interactive component laboratory for every primitive in the system |
 | `/settings` | Settings — theme presets, density, motion and operational preferences |
+
+## HeroUI everywhere
+
+`src/ui.tsx` is the single component layer for the app. It exposes ergonomic names (`Button`, `Select`, `Dialog`, `Toast`, `Tabs`, `Switch`, …) while rendering HeroUI v3 primitives underneath, so every button, field, tab, menu, overlay, badge and notification on every page is a HeroUI component. HeroUI semantic tokens are remapped to the active theme preset in `src/globals.css`, and `theme.tsx` keeps `data-theme` / `.dark` in sync for light and dark mode.
 
 ## Flagship: floor map editor
 
