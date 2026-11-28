@@ -20,6 +20,7 @@ import {
   type BackgroundMode,
   type Optics,
 } from "../theme";
+import HeroPalette from "./HeroPalette";
 
 const OPTICS: { key: keyof Optics; label: string; hint: string }[] = [
   { key: "strength", label: "Glass strength", hint: "Tint density of every surface" },
@@ -422,6 +423,10 @@ export default function AppearanceStudio() {
                   ))}
                 </div>
               </section>
+
+              <div className="border-t border-[color:var(--hairline)] pt-4">
+                <HeroPalette />
+              </div>
 
               <section>
                 <p className="eyebrow mb-2 flex items-center gap-1.5">

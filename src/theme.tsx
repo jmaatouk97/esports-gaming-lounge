@@ -229,6 +229,8 @@ export function ThemeController({ children }: { children: ReactNode }) {
     root.style.setProperty("--app-font-sans", font.sans);
     root.style.setProperty("--app-font-mono", font.mono);
     root.dataset.mode = state.mode;
+    root.dataset.theme = state.mode;
+    root.classList.toggle("dark", state.mode === "dark");
     root.dataset.font = font.id;
     root.style.colorScheme = state.mode;
 

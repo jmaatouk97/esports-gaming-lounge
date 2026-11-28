@@ -1,6 +1,6 @@
 # Nexus — Esports & LAN Lounge OS
 
-A premium operating system for a gaming cafe, esports arena and LAN center. Built with React 19, Vite, TypeScript, Tailwind CSS v4, Zustand and [open-glass-ui](https://www.npmjs.com/package/open-glass-ui) liquid-glass primitives.
+A premium operating system for a gaming cafe, esports arena and LAN center. Built with React 19, Vite, TypeScript, Tailwind CSS v4, Zustand, [open-glass-ui](https://www.npmjs.com/package/open-glass-ui) liquid-glass primitives and [HeroUI v3](https://heroui.com/) for the Games & Updates module and the HeroUI color reference.
 
 **Live:** https://jmaatouk97.github.io/esports-gaming-lounge/
 
@@ -23,6 +23,7 @@ npm run preview
 | `/finance` | Finance — revenue vs. cost, payment mix, shift ledger, debt settlement, Z-report |
 | `/members` | Members — CRM with tiers, balances, top-up drawer and member creation |
 | `/monitoring` | Monitoring — live telemetry grid with compact/standard/detailed density and thumbnail mode |
+| `/games` | Games & Updates — halo-ring game showcase and robocopy / Kestrel update console (`?tab=updates`) |
 | `/events` | Events — reservations calendar, day timeline, check-in, tournaments and brackets |
 | `/reports` | Shift Reports — guided close, variance reconciliation, Z-report, handover |
 | `/ui-showcase` | UI Showcase — interactive component laboratory for every primitive in the system |
@@ -39,7 +40,18 @@ npm run preview
 - Left-click a station opens the right-hand drawer; right-click opens a cursor-anchored glass context menu with submenus.
 - Batch toolbar for multi-station actions, including a broadcast message composer.
 
-All hardware actions (remote desktop, restart, shutdown, wake-on-LAN, lock, messages) are clearly labelled **simulated** and require a Windows client agent.
+All hardware actions (remote desktop, restart, shutdown, wake-on-LAN, lock, messages) are clearly labelled **simulated** and require a Windows client agent. Right-clicking any station — single or multi-selection — includes **Push game update**, which queues a job and jumps straight to the Updates console.
+
+## Games & Updates
+
+`/games` is built with HeroUI v3 components (Tabs, Card, Chip, ProgressBar, Button) styled with the same glass tokens as the rest of the app.
+
+- **Games List** — draggable, auto-rotating CSS halo ring of 12 titles (Dota 2, CS2, PUBG, League of Legends, Apex Legends, Fortnite, Rocket League, Overwatch 2, Call of Duty: Warzone and more), search/filter/sort, install footprint and per-station install counts.
+- **Updates** — target scope (all PCs, zone, selected or single), batch vs. one-by-one rollout, live deployment queue with per-station progress and logs, plus pause/resume/cancel/retry.
+- **Side editor** — editable source root, `\\%PC%` destination root, robocopy arguments, exclusions, batch filename and Kestrel URL/port/API key. Generates a real `.cmd` preview you can copy or download.
+- **Kestrel panel** — simulated health checks for `/health`, `/api/updates/station` and `/api/updates/complete`, with a copyable minimal `Program.cs`.
+
+GitHub Pages cannot run robocopy or bind a local Kestrel listener, so the dashboard **generates the Windows deployment kit and simulates the rollout** in the browser. Jobs, settings and the generated batch payloads are persisted locally under `nexus-games-v1`.
 
 ## Reservations & tournaments
 
@@ -58,6 +70,7 @@ The header palette button opens the Appearance Studio:
 - Light and dark mode, 16 presets, 6 font pairings.
 - Six glass-optics sliders (strength, bezel, dispersion, frost, blur, specular).
 - Live WebGL backgrounds — LED matrix, aurora mesh, vector grid and film grain — with speed, intensity and pause controls. Animation pauses when the tab is hidden and honours reduced-motion preferences.
+- **HeroUI colors** — semantic tokens (accent, success, warning, danger, default, background, surface, overlay, field, foreground, muted, border, separator, focus, link) and primitives, mapped live to the current mode. Swatches copy their CSS variable; “Copy all CSS variables” copies the full token block. HeroUI component samples render in the same panel.
 - Persisted in `localStorage` under `nexus-appearance-v2`.
 
 ## Persistence keys
@@ -66,6 +79,7 @@ The header palette button opens the Appearance Studio:
 | --- | --- |
 | `nexus-appearance-v2` | Mode, preset, font pair, optics and live background settings |
 | `nexus-floor-v3` | Station positions, sizes, rotation, zones and floor extras |
+| `nexus-games-v1` | Robocopy/Kestrel settings, update jobs and generated batch payloads |
 
 The floor layout is browser-local by design; seeded deployments always start from 36 stations across four zones.
 

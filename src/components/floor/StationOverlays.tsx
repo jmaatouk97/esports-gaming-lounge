@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button, useToast } from "open-glass-ui";
 import {
   AppWindow,
@@ -18,11 +19,13 @@ import {
   Send,
   Trash2,
   Unlock,
+  UploadCloud,
   UserPlus,
   UtensilsCrossed,
   X,
   Zap,
 } from "lucide-react";
+import { GAME_LIBRARY } from "../../gamesData";
 import { useApp } from "../../store";
 import { ConfirmDialog } from "./StationDrawer";
 
@@ -59,6 +62,8 @@ export function StationContextMenu() {
   const setCafeMode = useApp((s) => s.setCafeMode);
   const setCartTarget = useApp((s) => s.setCartTarget);
   const pushNotification = useApp((s) => s.pushNotification);
+  const quickPushUpdate = useApp((s) => s.quickPushUpdate);
+  const navigate = useNavigate();
 
   const [submenu, setSubmenu] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
@@ -118,6 +123,22 @@ export function StationContextMenu() {
     close();
   };
 
+  const pushUpdate = () => {
+    if (!targetIds.length) {
+      close();
+      return;
+    }
+    const activeGame = station && GAME_LIBRARY.find((game) => game.name === station.game);
+    quickPushUpdate(targetIds, activeGame?.id);
+    close();
+    toast({
+      title: `Game update pushed${count > 1 ? ` · ${count} stations` : ""}`,
+      description: "Batch + Kestrel job generated · opening Updates console · simulated",
+      duration: 4600,
+    });
+    navigate("/games?tab=updates");
+  };
+
   const rows: MenuRow[] = isMulti
     ? [
         { kind: "label", label: `${count} stations selected` },
@@ -129,6 +150,8 @@ export function StationContextMenu() {
         { kind: "sep" },
         { kind: "item", icon: <MessageSquare size={13} />, label: "Send message", onClick: () => document.dispatchEvent(new CustomEvent("nexus:batch-message")) },
         { kind: "item", icon: <Zap size={13} />, label: "Wake on LAN", onClick: () => simulate("Wake on LAN", "Magic packet broadcast") },
+        { kind: "sep" },
+        { kind: "item", icon: <UploadCloud size={13} />, label: "Push game update", onClick: pushUpdate },
         { kind: "item", icon: <MoveRight size={13} />, label: "Move to zone", submenu: "zone" },
         { kind: "sep" },
         { kind: "item", icon: <X size={13} />, label: "Clear selection", onClick: () => { useApp.getState().clearSelection(); close(); } },
@@ -153,6 +176,9 @@ export function StationContextMenu() {
           { kind: "item", icon: <Unlock size={13} />, label: "Unlock", onClick: () => { lockStations([station.id], false); close(); toast({ title: `${station.id} unlocked` }); } },
           { kind: "item", icon: <MessageSquare size={13} />, label: "Send message", onClick: () => { openStation(station.id); close(); toast({ title: "Message composer", description: "Open the Message action inside the station drawer." }); } },
           { kind: "item", icon: <LogOut size={13} />, label: "Force logout", danger: true, onClick: () => setConfirm({ title: `Force logout ${station.id}?`, detail: "The client returns to the lock screen and the session closes.", action: () => { endSession(station.id); close(); toast({ title: `Logged out · ${station.id}` }); } }) },
+          { kind: "sep" },
+          { kind: "label", label: "Game updates" },
+          { kind: "item", icon: <UploadCloud size={13} />, label: "Push game update", onClick: pushUpdate },
           { kind: "sep" },
           { kind: "label", label: "Power" },
           { kind: "item", icon: <Zap size={13} />, label: "Wake on LAN", onClick: () => simulate("Wake on LAN", "Magic packet broadcast") },

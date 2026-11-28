@@ -11,6 +11,7 @@ import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
 import Events from "./pages/Events";
 import UIShowcase from "./pages/UIShowcase";
+import Games from "./pages/Games";
 import { useThemePreset } from "./theme";
 
 export default function App() {
@@ -50,6 +51,7 @@ export default function App() {
             <Route path="finance" element={<Finance />} />
             <Route path="members" element={<Members />} />
             <Route path="monitoring" element={<Monitoring />} />
+            <Route path="games" element={<Games />} />
             <Route path="events" element={<Events />} />
             <Route path="reports" element={<Reports />} />
             <Route path="settings" element={<Settings />} />

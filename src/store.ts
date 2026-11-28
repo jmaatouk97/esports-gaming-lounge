@@ -11,6 +11,22 @@ import {
   type StationType,
   type ZoneDef,
 } from "./data";
+import {
+  DEFAULT_ROBOCOPY_SETTINGS,
+  GAME_LIBRARY,
+  UPDATE_LOG_STEPS,
+  buildBatchScript,
+  buildRobocopyCommand,
+  gameById,
+  kestrelBase,
+  type GameTitle,
+  type JobStatus,
+  type RobocopySettings,
+  type TargetStatus,
+  type UpdateJob,
+  type UpdateScope,
+  type UpdateTargetState,
+} from "./gamesData";
 
 export type CafeMode = "pos" | "floor";
 export type EditorMode = "live" | "edit";
@@ -45,6 +61,48 @@ export interface AppNotification {
 }
 
 const FLOOR_KEY = "nexus-floor-v3";
+const GAMES_KEY = "nexus-games-v1";
+
+function loadGames(): { settings: RobocopySettings; jobs: UpdateJob[] } {
+  if (typeof window === "undefined") {
+    return { settings: { ...DEFAULT_ROBOCOPY_SETTINGS }, jobs: [] };
+  }
+  try {
+    const raw = window.localStorage.getItem(GAMES_KEY);
+    if (!raw) return { settings: { ...DEFAULT_ROBOCOPY_SETTINGS }, jobs: [] };
+    const parsed = JSON.parse(raw) as {
+      settings?: Partial<RobocopySettings>;
+      jobs?: UpdateJob[];
+    };
+    return {
+      settings: { ...DEFAULT_ROBOCOPY_SETTINGS, ...(parsed.settings ?? {}) },
+      jobs: Array.isArray(parsed.jobs) ? parsed.jobs.slice(0, 24) : [],
+    };
+  } catch {
+    return { settings: { ...DEFAULT_ROBOCOPY_SETTINGS }, jobs: [] };
+  }
+}
+
+function persistGames(settings: RobocopySettings, jobs: UpdateJob[]) {
+  try {
+    window.localStorage.setItem(
+      GAMES_KEY,
+      JSON.stringify({ settings, jobs: jobs.slice(0, 24) }),
+    );
+  } catch {
+    /* ignore blocked storage */
+  }
+}
+
+export interface QueueUpdateInput {
+  gameId: string;
+  targetIds: string[];
+  scope: UpdateScope;
+  scopeLabel: string;
+  mode: "parallel" | "sequential";
+  robocopy: string;
+  batch: string;
+}
 
 function loadFloor(): { stations: Station[]; zones: ZoneDef[] } {
   const zones = ZONE_DEFS.map((zone) => ({ ...zone }));
@@ -83,6 +141,7 @@ function stamp() {
 }
 
 const initial = loadFloor();
+const initialGames = loadGames();
 
 const seedNotifications: AppNotification[] = [
   { id: "n1", title: "Thermal alert · VIP-03", detail: "GPU fan 0 RPM at 84°C", tone: "danger", at: "26m", read: false },
@@ -123,6 +182,30 @@ interface AppState {
   thumbInterval: number;
   thumbPaused: boolean;
   notifications: AppNotification[];
+
+  gameCatalog: GameTitle[];
+  updateSettings: RobocopySettings;
+  updateJobs: UpdateJob[];
+  updateTargets: string[];
+  updateGameId: string;
+  updateScope: UpdateScope;
+  updateMode: "parallel" | "sequential";
+
+  setUpdateSettings: (patch: Partial<RobocopySettings>) => void;
+  resetUpdateSettings: () => void;
+  setUpdateTargets: (ids: string[]) => void;
+  setUpdateGame: (gameId: string) => void;
+  setUpdateScope: (scope: UpdateScope) => void;
+  setUpdateMode: (mode: "parallel" | "sequential") => void;
+  prepareGameUpdate: (ids: string[], gameId?: string) => void;
+  quickPushUpdate: (ids: string[], gameId?: string) => string;
+  queueUpdateJob: (input: QueueUpdateInput) => string;
+  tickUpdateJobs: () => void;
+  pauseUpdateJob: (id: string) => void;
+  resumeUpdateJob: (id: string) => void;
+  cancelUpdateJob: (id: string) => void;
+  retryUpdateJob: (id: string) => void;
+  removeUpdateJob: (id: string) => void;
 
   toggleSidebar: () => void;
   setMobileNav: (open: boolean) => void;
@@ -244,6 +327,14 @@ export const useApp = create<AppState>((set, get) => {
     thumbInterval: 5,
     thumbPaused: false,
     notifications: seedNotifications,
+
+    gameCatalog: GAME_LIBRARY,
+    updateSettings: initialGames.settings,
+    updateJobs: initialGames.jobs,
+    updateTargets: [],
+    updateGameId: GAME_LIBRARY[0].id,
+    updateScope: "all",
+    updateMode: initialGames.settings.sequential ? "sequential" : "parallel",
 
     toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
     setMobileNav: (open) => set({ mobileNav: open }),
@@ -588,5 +679,297 @@ export const useApp = create<AppState>((set, get) => {
       set((s) => ({ notifications: s.notifications.filter((item) => item.id !== id) })),
     markAllRead: () =>
       set((s) => ({ notifications: s.notifications.map((item) => ({ ...item, read: true })) })),
+
+    setUpdateSettings: (patch) =>
+      set((s) => {
+        const settings = { ...s.updateSettings, ...patch };
+        persistGames(settings, s.updateJobs);
+        return {
+          updateSettings: settings,
+          updateMode: patch.sequential !== undefined ? (patch.sequential ? "sequential" : "parallel") : s.updateMode,
+        };
+      }),
+
+    resetUpdateSettings: () =>
+      set((s) => {
+        const settings = { ...DEFAULT_ROBOCOPY_SETTINGS };
+        persistGames(settings, s.updateJobs);
+        return { updateSettings: settings, updateMode: "parallel" };
+      }),
+
+    setUpdateTargets: (ids) =>
+      set({ updateTargets: Array.from(new Set(ids)), updateScope: ids.length > 1 ? "selected" : "single" }),
+    setUpdateGame: (gameId) => set({ updateGameId: gameId }),
+    setUpdateScope: (scope) => set({ updateScope: scope }),
+    setUpdateMode: (mode) =>
+      set((s) => {
+        const settings = { ...s.updateSettings, sequential: mode === "sequential" };
+        persistGames(settings, s.updateJobs);
+        return { updateMode: mode, updateSettings: settings };
+      }),
+
+    prepareGameUpdate: (ids, gameId) => {
+      const state = get();
+      const targetIds = Array.from(new Set(ids)).filter(Boolean);
+      if (!targetIds.length) return;
+      const preferred =
+        gameId ??
+        GAME_LIBRARY.find((game) =>
+          state.stations.some((station) => station.id === targetIds[0] && station.game === game.name),
+        )?.id ??
+        state.updateGameId;
+      set({
+        updateTargets: targetIds,
+        updateGameId: preferred,
+        updateScope: targetIds.length > 1 ? "selected" : "single",
+      });
+    },
+
+    quickPushUpdate: (ids, gameId) => {
+      const state = get();
+      const targetIds = Array.from(new Set(ids)).filter(Boolean);
+      if (!targetIds.length) return "";
+      const game = gameId ? gameById(gameId) : gameById(state.updateGameId);
+      const settings = state.updateSettings;
+      const scope: UpdateScope = targetIds.length > 1 ? "selected" : "single";
+      const scopeLabel =
+        targetIds.length > 1 ? `Selected stations (${targetIds.length})` : targetIds[0];
+      const robocopy = buildRobocopyCommand(game, settings);
+      const batch = buildBatchScript(game, targetIds, settings);
+      set({
+        updateTargets: targetIds,
+        updateGameId: game.id,
+        updateScope: scope,
+        updateMode: settings.sequential ? "sequential" : "parallel",
+      });
+      return get().queueUpdateJob({
+        gameId: game.id,
+        targetIds,
+        scope,
+        scopeLabel,
+        mode: settings.sequential ? "sequential" : "parallel",
+        robocopy,
+        batch,
+      });
+    },
+
+    queueUpdateJob: (input) => {
+      const state = get();
+      const game = gameById(input.gameId);
+      const targetIds = Array.from(new Set(input.targetIds)).filter(Boolean);
+      if (!targetIds.length) return "";
+      const id = `job-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`;
+      const job: UpdateJob = {
+        id,
+        gameId: game.id,
+        gameName: game.name,
+        version: game.latestVersion,
+        scope: input.scope,
+        scopeLabel: input.scopeLabel,
+        targetIds,
+        targets: targetIds.map((target) => ({
+          id: target,
+          status: "queued" as TargetStatus,
+          progress: 0,
+        })),
+        status: "running" as JobStatus,
+        progress: 0,
+        mode: input.mode,
+        startedAt: Date.now(),
+        bytesGb: Math.round(game.updateGb * targetIds.length * 10) / 10,
+        robocopy: input.robocopy,
+        kestrelUrl: kestrelBase(state.updateSettings),
+        batch: input.batch,
+        log: [
+          `[${stamp()}] Job queued · ${game.name} ${game.latestVersion} · ${input.scopeLabel}`,
+          `[${stamp()}] Kestrel agent ${kestrelBase(state.updateSettings)} · preflight accepted (simulated)`,
+          `[${stamp()}] ${input.robocopy}`,
+        ],
+      };
+      set((s) => ({
+        updateJobs: [job, ...s.updateJobs].slice(0, 24),
+        updateGameId: game.id,
+        updateTargets: targetIds,
+        updateScope: input.scope,
+        updateMode: input.mode,
+        notifications: [
+          {
+            id: `n${Date.now()}-job`,
+            title: `Update started · ${game.name}`,
+            detail: `${game.latestVersion} · ${targetIds.length} station${targetIds.length > 1 ? "s" : ""} · simulated`,
+            tone: "info" as const,
+            at: "now",
+            read: false,
+          },
+          ...s.notifications,
+        ].slice(0, 24),
+      }));
+      persistGames(state.updateSettings, get().updateJobs);
+      return id;
+    },
+
+    tickUpdateJobs: () => {
+      const state = get();
+      if (!state.updateJobs.some((job) => job.status === "running")) return;
+      const notifications = [...state.notifications];
+
+      const jobs = state.updateJobs.map((job) => {
+        if (job.status !== "running") return job;
+        const previous = job.progress;
+        const increment = (job.mode === "sequential" ? 2.1 : 2.8) + Math.random() * 2.4;
+        const next = Math.min(100, previous + increment);
+        const count = Math.max(1, job.targetIds.length);
+        const doneCount = next >= 100 ? count : Math.floor((next / 100) * count);
+        const targets: UpdateTargetState[] = job.targetIds.map((targetId, index) => {
+          const old = job.targets.find((target) => target.id === targetId);
+          if (index < doneCount) return { id: targetId, status: "done", progress: 100 };
+          if (index === doneCount && next < 100) {
+            const segment = (next / 100) * count - index;
+            return {
+              id: targetId,
+              status: "running",
+              progress: Math.min(99, Math.max(1, Math.round(segment * 100))),
+            };
+          }
+          return {
+            id: targetId,
+            status: old?.status === "failed" ? "failed" : "queued",
+            progress: 0,
+          };
+        });
+
+        const logs = [...job.log];
+        const stepIndex = Math.min(
+          UPDATE_LOG_STEPS.length - 1,
+          Math.floor((next / 100) * UPDATE_LOG_STEPS.length),
+        );
+        const priorIndex = Math.min(
+          UPDATE_LOG_STEPS.length - 1,
+          Math.floor((previous / 100) * UPDATE_LOG_STEPS.length),
+        );
+        for (let step = priorIndex + 1; step <= stepIndex; step += 1) {
+          const active =
+            targets.find((target) => target.status === "running") ?? targets[targets.length - 1];
+          logs.push(`[${stamp()}] ${active?.id ?? "LAN"} · ${UPDATE_LOG_STEPS[step]}`);
+        }
+
+        if (next >= 100) {
+          notifications.unshift({
+            id: `n${Date.now()}-${job.id}`,
+            title: `Update deployed · ${job.gameName}`,
+            detail: `${job.version} · ${count} station${count > 1 ? "s" : ""} complete · simulated`,
+            tone: "success",
+            at: "now",
+            read: false,
+          });
+          return {
+            ...job,
+            progress: 100,
+            status: "done" as JobStatus,
+            targets: targets.map((target) => ({ ...target, status: "done" as TargetStatus, progress: 100 })),
+            finishedAt: Date.now(),
+            log: [
+              ...logs,
+              `[${stamp()}] Push complete · ${count} station${count > 1 ? "s" : ""} · ${job.version}`,
+            ].slice(-80),
+          };
+        }
+
+        return { ...job, progress: next, targets, log: logs.slice(-80) };
+      });
+
+      set({ updateJobs: jobs, notifications: notifications.slice(0, 24) });
+      persistGames(state.updateSettings, jobs);
+    },
+
+    pauseUpdateJob: (id) =>
+      set((s) => {
+        const jobs = s.updateJobs.map((job) =>
+          job.id === id && job.status === "running"
+            ? {
+                ...job,
+                status: "paused" as JobStatus,
+                targets: job.targets.map((target) =>
+                  target.status === "running"
+                    ? { ...target, status: "paused" as TargetStatus }
+                    : target,
+                ),
+                log: [...job.log, `[${stamp()}] Paused by operator`].slice(-80),
+              }
+            : job,
+        );
+        persistGames(s.updateSettings, jobs);
+        return { updateJobs: jobs };
+      }),
+
+    resumeUpdateJob: (id) =>
+      set((s) => {
+        const jobs = s.updateJobs.map((job) =>
+          job.id === id && job.status === "paused"
+            ? {
+                ...job,
+                status: "running" as JobStatus,
+                targets: job.targets.map((target) =>
+                  target.status === "paused"
+                    ? { ...target, status: "running" as TargetStatus }
+                    : target,
+                ),
+                log: [...job.log, `[${stamp()}] Resumed — copy continues`].slice(-80),
+              }
+            : job,
+        );
+        persistGames(s.updateSettings, jobs);
+        return { updateJobs: jobs };
+      }),
+
+    cancelUpdateJob: (id) =>
+      set((s) => {
+        const jobs = s.updateJobs.map((job) =>
+          job.id === id && ["running", "paused", "queued"].includes(job.status)
+            ? {
+                ...job,
+                status: "cancelled" as JobStatus,
+                finishedAt: Date.now(),
+                targets: job.targets.map((target) =>
+                  target.status === "done"
+                    ? target
+                    : { ...target, status: "failed" as TargetStatus },
+                ),
+                log: [...job.log, `[${stamp()}] Cancelled by operator`].slice(-80),
+              }
+            : job,
+        );
+        persistGames(s.updateSettings, jobs);
+        return { updateJobs: jobs };
+      }),
+
+    retryUpdateJob: (id) =>
+      set((s) => {
+        const jobs = s.updateJobs.map((job) =>
+          job.id === id
+            ? {
+                ...job,
+                status: "running" as JobStatus,
+                progress: 0,
+                finishedAt: undefined,
+                targets: job.targetIds.map((targetId) => ({
+                  id: targetId,
+                  status: "queued" as TargetStatus,
+                  progress: 0,
+                })),
+                log: [...job.log, `[${stamp()}] Retry requested — re-queued ${job.targetIds.length} station(s)`].slice(-80),
+              }
+            : job,
+        );
+        persistGames(s.updateSettings, jobs);
+        return { updateJobs: jobs };
+      }),
+
+    removeUpdateJob: (id) =>
+      set((s) => {
+        const jobs = s.updateJobs.filter((job) => job.id !== id);
+        persistGames(s.updateSettings, jobs);
+        return { updateJobs: jobs };
+      }),
   };
 });

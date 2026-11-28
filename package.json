@@ -9,7 +9,13 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@gsap/react": "^2.1.2",
+    "@heroui/react": "^3.2.8",
+    "@heroui/styles": "^3.2.8",
+    "@react-spring/web": "^10.1.2",
+    "gsap": "^3.15.1",
     "lucide-react": "^1.72.0",
+    "motion": "^14.14.0",
     "open-glass-ui": "^0.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

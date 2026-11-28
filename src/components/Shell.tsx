@@ -43,6 +43,7 @@ const NAV = [
   { to: "/finance", label: "Finance", icon: Wallet },
   { to: "/members", label: "Members", icon: Users },
   { to: "/monitoring", label: "Monitoring", icon: Activity },
+  { to: "/games", label: "Games & Updates", icon: Gamepad2 },
   { to: "/events", label: "Events", icon: CalendarDays },
   { to: "/reports", label: "Shift Reports", icon: FileBarChart2 },
   { to: "/ui-showcase", label: "UI Showcase", icon: FlaskConical },
@@ -56,11 +57,25 @@ const TITLES: Record<string, string> = {
   "/finance": "Finance",
   "/members": "Members",
   "/monitoring": "Monitoring",
+  "/games": "Games & Updates",
   "/events": "Events",
   "/reports": "Shift Reports",
   "/settings": "Settings",
   "/ui-showcase": "UI Showcase",
 };
+
+function UpdateRunner() {
+  const tick = useApp((s) => s.tickUpdateJobs);
+  const running = useApp((s) => s.updateJobs.some((job) => job.status === "running"));
+
+  useEffect(() => {
+    if (!running) return;
+    const id = window.setInterval(() => tick(), 900);
+    return () => window.clearInterval(id);
+  }, [running, tick]);
+
+  return null;
+}
 
 function OccupancyRail() {
   const stations = useApp((s) => s.stations);
@@ -154,6 +169,7 @@ export default function Shell() {
 
   return (
     <>
+      <UpdateRunner />
       <div className="ambient" data-shader={background.mode !== "none"} aria-hidden="true">
         <BackgroundShader />
         <div className="orb orb-1" />
