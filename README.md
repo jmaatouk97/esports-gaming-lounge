@@ -2,7 +2,9 @@
 
 A premium operating system for a gaming cafe, esports arena and LAN center. Built with React 19, Vite, TypeScript, Tailwind CSS v4, Zustand and [HeroUI v3](https://heroui.com/) for **every** primitive — buttons, fields, tabs, overlays, badges, menus and toasts. The frosted aesthetic is pure CSS; there is no separate glass component library.
 
-**Live:** https://jmaatouk97.github.io/esports-gaming-lounge/
+**Live — operations platform:** https://jmaatouk97.github.io/esports-gaming-lounge/
+**Live — HeroUI edition:** https://jmaatouk97.github.io/heroui-gaming-lounge/
+**Games & Updates (both editions):** `/games` · `/games?tab=updates`
 
 ## Run
 
